@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+ <meta charset="UTF-8">
+ <meta name="viewport" content="width=device-width, initial-scale=1.0">
+ <title>Hacker Lock Screen</title>
+ <style>
+ /* RESET & SETUP DASAR */
+ body, html {
+ margin: 0;
+ padding: 0;
+ width: 100%;
+ height: 100%;
+ overflow: hidden; /* Mencegah scrollbar muncul */
+ background-color: #000;
+ font-family: 'Courier New', Courier, monospace;
+ color: #0f0;
+ user-select: none; /* Mencegah teks terpilih */
+ }
+
+ /* LAYAR POP UP */
+.lock-screen {
+ position: absolute;
+ top: 0;
+ left: 0;
+ width: 100%;
+ height: 100%;
+ background: radial-gradient(circle, #001100 0%, #000000 100%);
+ display: flex;
+ flex-direction: column;
+ justify-content: center;
+ align-items: center;
+ z-index: 1000;
+ text-align: center;
+ }
+
+ /* TEKS HACKER */
+.hacker-text {
+ font-size: 24px;
+ margin-bottom: 20px;
+ text-shadow: 0 0 5px #0f0;
+ animation: flicker 0.1s infinite;
+ }
+
+ /* AREA INPUT PASSWORD */
+.input-container {
+ margin-top: 20px;
+ }
+
+ input[type="password"] {
+ background: transparent;
+ border: 2px solid #0f0;
+ color: #0f0;
+ font-family: 'Courier New', Courier, monospace;
+ font-size: 20px;
+ padding: 10px;
+ text-align: center;
+ outline: none;
+ box-shadow: 0 0 10px #0f0;
+ text-transform: uppercase;
+ }
+
+ input[type="password"]:focus {
+ background: rgba(0, 255, 0, 0.1);
+ }
+
+ /* TEKS SALAH */
+.error-msg {
+ color: #ff0000;
+ margin-top: 15px;
+ height: 20px;
+ font-weight: bold;
+ opacity: 0;
+ transition: opacity 0.3s;
+ }
+
+ /* EFEK SUARA */
+.sound-indicator {
+ position: absolute;
+ bottom: 20px;
+ right: 20px;
+ font-size: 12px;
+ opacity: 0.7;
+ }
+
+ /* ANIMASI */
+ @keyframes flicker {
+ 0%, 19%, 21%, 23%, 25%, 54%, 56%, 100% {
+ opacity: 1;
+ }
+ 20%, 24%, 55% {
+ opacity: 0.5;
+ }
+ }
+
+ @keyframes scanline {
+ 0% { transform: translateY(-100%); }
+ 100% { transform: translateY(100%); }
+ }
+
+ /* GARIS PINDAI (SCANLINE) */
+.scanline {
+ position: absolute;
+ top: 0;
+ left: 0;
+ width: 100%;
+ height: 5px;
+ background: rgba(0, 255, 0, 0.3);
+ box-shadow: 0 0 10px #0f0;
+ animation: scanline 2s linear infinite;
+ pointer-events: none; /* Agar tidak menghalangi klik */
+ }
+ </style>
+</head>
+<body>
+
+ <!-- ELEMEN TAMPILAN UTAMA -->
+ <div class="lock-screen" id="lockScreen" onclick="focusInput()">
+ <div class="scanline"></div>
+ <div class="hacker-text">SYSTEM LOCKED</div>
+ <div class="input-container">
+ <input type="password" id="passwordInput" placeholder="ENTER PASSWORD" autocomplete="off">
+ </div>
+ <div class="error-msg" id="errorMsg">ACCESS DENIED</div>
+ <div class="sound-indicator">SOUND: ACTIVE</div>
+ </div>
+
+ <!-- AUDIO ELEMENT (SUARA HACKER) -->
+ <audio id="hackerAudio" loop>
+ <!-- Menggunakan source file audio dari web publik -->
+ <source src="https://assets.mixkit.co/active_storage/sfx/2570/2570-preview.mp3" type="audio/mpeg">
+ Browser Anda tidak mendukung elemen audio.
+ </audio>
+
+ <script>
+ // --- KONFIGURASI ---
+ const CORRECT_PASSWORD = "aryahandsome";
+ const inputField = document.getElementById('passwordInput');
+ const errorMsg = document.getElementById('errorMsg');
+ const lockScreen = document.getElementById('lockScreen');
+ const hackerAudio = document.getElementById('hackerAudio');
+
+ // --- 1. EFEK KLIK TIDAK MENGUNDUH (Focus Trap) ---
+ // Mencegah klik di mana saja berpindah ke elemen lain
+ function focusInput() {
+ // Memastikan input selalu fokus saat layar diklik
+ inputField.focus();
+ 
+ // Memastikan tidak ada seleksi teks (highlight)
+ window.getSelection().removeAllRanges();
+ 
+ // Mencegah aksi default (seperti klik link di bawah)
+ event.preventDefault();
+ event.stopPropagation();
+ }
+
+ // --- 2. SUARA HACKER BACKGROUND ---
+ // Memutar suara dan mengatur volume
+ function toggleSound() {
+ hackerAudio.volume = 0.4; // Volume 40%
+ hackerAudio.play().then(() => {
+ console.log("Audio Hacker Started");
+ }).catch(e => {
+ console.log("Audio playback failed (user interaction needed first):", e);
+ });
+ }
+
+ // --- 3. LOGIKA PENCETAKAN PASSWORD ---
+ inputField.addEventListener('keydown', (e) => {
+ // Memulai suara saat pengguna mulai mengetik pertama kali
+ if (hackerAudio.paused) {
+ toggleSound();
+ }
+
+ // Cek apakah tombol Enter ditekan
+ if (e.key === 'Enter') {
+ const enteredPass = inputField.value;
+
+ if (enteredPass === CORRECT_PASSWORD) {
+ unlockSystem();
+ } else {
+ wrongPassword();
+ }
+ }
+ });
+
+ // --- 4. FUNGSI JIKA SALAH ---
+ function wrongPassword() {
+ // Efek visual salah
+ errorMsg.style.opacity = '1';
+ inputField.style.borderColor = '#ff0000';
+ inputField.style.color = '#ff0000';
+ 
+ // Efek suara salah (opsional, bisa ditambahkan beep)
+ //...
+
+ // Reset style setelah 0.5 detik
+ setTimeout(() => {
+ errorMsg.style.opacity = '0';
+ inputField.style.borderColor = '#0f0';
+ inputField.style.color = '#0f0';
+ inputField.value = ''; // Kosongkan input
+ inputField.focus(); // Fokus kembali
+ }, 1000);
+ }
+
+ // --- 5. FUNGSI JIKA BENAR (DECRYPT) ---
+ function unlockSystem() {
+ // Efek visual sukses
+ lockScreen.innerHTML = `
+ <div class="hacker-text" style="color: #0f0; font-size: 40px;">
+ DECRYPTING...<br>ACCESS GRANTED
+ </div>
+ <div style="margin-top:20px;">WELCOME BACK, MASTER</div>
+ `;
+ 
+ // Hentikan suara
+ hackerAudio.pause();
+ 
+ // Opsional: Buka halaman lain setelah delay
+ setTimeout(() => {
+ alert("Password Correct! Welcome Arya.");
+ }, 1000);
+ }
+
+ // --- INISIALISASI ---
+ // Mulai audio otomatis (beberapa browser memblokir autoplay, jadi tombol pertama kali user klik input akan memicunya)
+ window.onload = () => {
+ focusInput();
+ };
+
+ </script>
+</body>
+</html>
